@@ -17,7 +17,7 @@ async function readSavedSnapshot(page: import("@playwright/test").Page) {
           id: string;
           name: string;
           seats: number;
-          floorPosition?: { column: number; row: number };
+          floorPosition?: { column: number; row: number }; 
         }>;
       } | null>((resolve, reject) => {
         const request = indexedDB.open("dinein-pos", 2);

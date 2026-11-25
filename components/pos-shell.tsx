@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePos } from "@/components/pos-provider";
 import PosOverlays from "@/components/pos-overlays";
@@ -72,6 +72,7 @@ export default function PosShell({ children }: { children: ReactNode }) {
   const staffRoleRef = useRef<HTMLDivElement>(null);
   const mobileProfileRef = useRef<HTMLDivElement>(null);
   const path = usePathname();
+  const router = useRouter();
   const {
     allowedViews,
     activeOrders,
@@ -92,6 +93,11 @@ export default function PosShell({ children }: { children: ReactNode }) {
     setNotice,
     dateLabel,
   } = usePos();
+  async function logOut() {
+    await fetch("/api/auth", { method: "DELETE" });
+    router.replace("/login");
+    router.refresh();
+  }
   useEffect(() => {
     if (!roleMenuOpen) return;
 
@@ -226,6 +232,7 @@ export default function PosShell({ children }: { children: ReactNode }) {
                     </button>
                   ),
                 )}
+                <button role="menuitem" onClick={logOut}>Log out</button>
               </div>
             )}
           </div>
@@ -350,6 +357,7 @@ export default function PosShell({ children }: { children: ReactNode }) {
                         </button>
                       ),
                     )}
+                    <button onClick={logOut}>Log out</button>
                   </div>
                 </div>
               )}

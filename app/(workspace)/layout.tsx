@@ -2,6 +2,22 @@ import type { ReactNode } from "react";
 import { Suspense } from "react";
 import { PosProvider } from "@/components/pos-provider";
 import PosShell from "@/components/pos-shell";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { readSession, sessionCookieName } from "@/lib/auth";
+
+async function AuthenticatedWorkspace({ children }: { children: ReactNode }) {
+  await connection();
+  const cookieStore = await cookies();
+  if (!readSession(cookieStore.get(sessionCookieName)?.value)) redirect("/login");
+  return (
+    <PosProvider>
+      <PosShell>{children}</PosShell>
+    </PosProvider>
+  );
+}
+
 export default function WorkspaceLayout({ children }: { children: ReactNode }) {
   return (
     <Suspense
@@ -13,9 +29,7 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
         </div>
       }
     >
-      <PosProvider>
-        <PosShell>{children}</PosShell>
-      </PosProvider>
+      <AuthenticatedWorkspace>{children}</AuthenticatedWorkspace>
     </Suspense>
   );
 }

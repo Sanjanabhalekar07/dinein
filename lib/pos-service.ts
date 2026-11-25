@@ -1,19 +1,25 @@
-import { loadPosData, savePosData, type PosData } from "@/lib/pos-data";
+import type { PosData } from "@/lib/pos-data";
 
-// This adapter keeps the demo's IndexedDB source of truth while exercising the
-// same asynchronous loading and saving states used by a remote POS service.
-const readLatencyMs = 320;
-const writeLatencyMs = 180;
+async function requestSnapshot(method: "GET" | "PUT", data?: PosData) {
+  const response = await fetch("/api/pos", {
+    method,
+    headers: data ? { "Content-Type": "application/json" } : undefined,
+    body: data ? JSON.stringify(data) : undefined,
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    const result = (await response.json().catch(() => null)) as
+      | { error?: string }
+      | null;
+    throw new Error(result?.error ?? "Could not connect to the POS database.");
+  }
+  return response.json() as Promise<PosData>;
+}
 
-const wait = (milliseconds: number) =>
-  new Promise<void>((resolve) => window.setTimeout(resolve, milliseconds));
-
-export async function fetchPosSnapshot(): Promise<PosData | null> {
-  await wait(readLatencyMs);
-  return loadPosData();
+export function fetchPosSnapshot(): Promise<PosData> {
+  return requestSnapshot("GET");
 }
 
 export async function persistPosSnapshot(data: PosData): Promise<void> {
-  await wait(writeLatencyMs);
-  await savePosData(data);
+  await requestSnapshot("PUT", data);
 }
