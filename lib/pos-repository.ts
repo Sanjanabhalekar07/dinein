@@ -16,6 +16,60 @@ import PosOrder from "@/models/pos-order";
 import PosSettings from "@/models/pos-settings";
 import PosTable from "@/models/pos-table";
 
+let indexesReady: Promise<void> | null = null;
+const ownedModels: Model[] = [
+  PosTable,
+  MenuItem,
+  PosOrder,
+  PaymentTransaction,
+  InventoryMovement,
+];
+
+async function ensurePosIndexes() {
+  if (!indexesReady) {
+    indexesReady = (async () => {
+      for (const model of ownedModels) {
+        const duplicateGroups = (await model
+          .aggregate([
+            { $sort: { updatedAt: -1, _id: 1 } },
+            {
+              $group: {
+                _id: { ownerId: "$ownerId", id: "$id" },
+                records: { $push: "$_id" },
+                count: { $sum: 1 },
+              },
+            },
+            { $match: { count: { $gt: 1 } } },
+          ])
+          .exec()) as Array<{ records: unknown[] }>;
+        const duplicateIds = duplicateGroups.flatMap((group) => group.records.slice(1));
+        if (duplicateIds.length) await model.deleteMany({ _id: { $in: duplicateIds } });
+      }
+
+      const settingsDuplicates = (await PosSettings.aggregate([
+        { $sort: { updatedAt: -1, _id: 1 } },
+        {
+          $group: {
+            _id: "$ownerId",
+            records: { $push: "$_id" },
+            count: { $sum: 1 },
+          },
+        },
+        { $match: { count: { $gt: 1 } } },
+      ]).exec()) as Array<{ records: unknown[] }>;
+      const staleSettingsIds = settingsDuplicates.flatMap((group) => group.records.slice(1));
+      if (staleSettingsIds.length)
+        await PosSettings.deleteMany({ _id: { $in: staleSettingsIds } });
+
+      await Promise.all([...ownedModels, PosSettings].map((model) => model.createIndexes()));
+    })().catch((error: unknown) => {
+      indexesReady = null;
+      throw error;
+    });
+  }
+  await indexesReady;
+}
+
 async function replaceCollection(
   model: Model,
   ownerId: string,
@@ -39,13 +93,18 @@ async function replaceCollection(
 }
 
 function toClientRecords<T>(records: Array<Record<string, unknown>>) {
-  return records.map((record) => {
+  const seenIds = new Set<string>();
+  return records.flatMap((record) => {
     const clientRecord = { ...record };
     delete clientRecord._id;
     delete clientRecord.__v;
     delete clientRecord.ownerId;
     delete clientRecord.updatedAt;
-    return clientRecord;
+    const id = clientRecord.id;
+    if (typeof id !== "string") return [clientRecord];
+    if (seenIds.has(id)) return [];
+    seenIds.add(id);
+    return [clientRecord];
   }) as T[];
 }
 
@@ -64,6 +123,7 @@ function normalizeData(data: PosData): PosData {
 }
 
 export async function savePosData(ownerId: string, rawData: PosData) {
+  await ensurePosIndexes();
   const data = normalizeData(rawData);
   await replaceCollection(PosTable, ownerId, data.tables as unknown as Record<string, unknown>[]);
   await replaceCollection(MenuItem, ownerId, data.menuItems as unknown as Record<string, unknown>[]);
@@ -78,6 +138,7 @@ export async function savePosData(ownerId: string, rawData: PosData) {
 }
 
 export async function loadPosData(ownerId: string): Promise<PosData> {
+  await ensurePosIndexes();
   let settings = await PosSettings.findOne({ ownerId }).lean();
   if (!settings) {
     const oldSnapshot =
