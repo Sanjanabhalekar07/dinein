@@ -221,7 +221,7 @@ export default function PosShell({ children }: { children: ReactNode }) {
               <i />
               POS ready
             </span>
-            <button
+            {storageStatus !== "saved" && <button
               className={`storage-indicator storage-${storageStatus}`}
               onClick={
                 storageStatus === "error"
@@ -245,8 +245,8 @@ export default function PosShell({ children }: { children: ReactNode }) {
                   : storageStatus === "loading"
                     ? "Loading local data"
                     : "Storage issue · Retry"}
-            </button>
-            <span className="top-divider" />
+            </button>}
+            {storageStatus !== "saved" && <span className="top-divider" />}
             <span className="date-label">{dateLabel}</span>
             <button
               className="icon-button theme-toggle"
