@@ -2,7 +2,7 @@ import type { Model } from "mongoose";
 import {
   initialData,
   type InventoryMovement as InventoryMovementData,
-  type MenuItem,
+  type MenuItem as MenuItemData,
   type Order,
   type PaymentTransaction as PaymentTransactionData,
   type PosData,
@@ -10,16 +10,16 @@ import {
 } from "@/lib/pos-data";
 import PosSnapshot from "@/models/pos-snapshot";
 import InventoryMovement from "@/models/inventory-movement";
-import MenuItem from "@/models/menu-item";
+import MenuItemModel from "@/models/menu-item";
 import PaymentTransaction from "@/models/payment-transaction";
 import PosOrder from "@/models/pos-order";
 import PosSettings from "@/models/pos-settings";
 import PosTable from "@/models/pos-table";
 
 let indexesReady: Promise<void> | null = null;
-const ownedModels: Model[] = [
+const ownedModels: Model<any>[] = [
   PosTable,
-  MenuItem,
+  MenuItemModel,
   PosOrder,
   PaymentTransaction,
   InventoryMovement,
@@ -71,11 +71,12 @@ async function ensurePosIndexes() {
 }
 
 async function replaceCollection(
-  model: Model,
+  model: Model<any>,
   ownerId: string,
   documents: Record<string, unknown>[],
 ) {
-  const ownedDocuments = documents.map((document) => ({ ...document, ownerId }));
+  const ownedDocuments: Array<Record<string, unknown> & { ownerId: string; id?: unknown }> =
+    documents.map((document) => ({ ...document, ownerId }));
   if (ownedDocuments.length) {
     await model.bulkWrite(
       ownedDocuments.map((document) => ({
@@ -126,7 +127,7 @@ export async function savePosData(ownerId: string, rawData: PosData) {
   await ensurePosIndexes();
   const data = normalizeData(rawData);
   await replaceCollection(PosTable, ownerId, data.tables as unknown as Record<string, unknown>[]);
-  await replaceCollection(MenuItem, ownerId, data.menuItems as unknown as Record<string, unknown>[]);
+  await replaceCollection(MenuItemModel, ownerId, data.menuItems as unknown as Record<string, unknown>[]);
   await replaceCollection(PosOrder, ownerId, data.orders as unknown as Record<string, unknown>[]);
   await replaceCollection(PaymentTransaction, ownerId, data.transactions as unknown as Record<string, unknown>[]);
   await replaceCollection(InventoryMovement, ownerId, data.inventoryMovements as unknown as Record<string, unknown>[]);
@@ -153,14 +154,14 @@ export async function loadPosData(ownerId: string): Promise<PosData> {
 
   const [tables, menuItems, orders, transactions, inventoryMovements] = await Promise.all([
     PosTable.find({ ownerId }).select("-_id -__v -ownerId -createdAt -updatedAt").lean(),
-    MenuItem.find({ ownerId }).select("-_id -__v -ownerId -createdAt -updatedAt").lean(),
+    MenuItemModel.find({ ownerId }).select("-_id -__v -ownerId -createdAt -updatedAt").lean(),
     PosOrder.find({ ownerId }).select("-_id -__v -ownerId -updatedAt").lean(),
     PaymentTransaction.find({ ownerId }).select("-_id -__v -ownerId -updatedAt").lean(),
     InventoryMovement.find({ ownerId }).select("-_id -__v -ownerId -updatedAt").lean(),
   ]);
   return {
     tables: toClientRecords<Table>(tables),
-    menuItems: toClientRecords<MenuItem>(menuItems),
+    menuItems: toClientRecords<MenuItemData>(menuItems),
     orders: toClientRecords<Order>(orders),
     transactions: toClientRecords<PaymentTransactionData>(transactions),
     inventoryMovements: toClientRecords<InventoryMovementData>(inventoryMovements),

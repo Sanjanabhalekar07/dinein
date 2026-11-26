@@ -238,9 +238,7 @@ export default function PosShell({ children }: { children: ReactNode }) {
               }
               disabled={storageStatus !== "error"}
             >
-              {storageStatus === "saved"
-                ? "Saved on this device"
-                : storageStatus === "saving"
+              {storageStatus === "saving"
                   ? "Saving locally"
                   : storageStatus === "loading"
                     ? "Loading local data"
