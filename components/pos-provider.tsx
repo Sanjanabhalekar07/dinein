@@ -188,7 +188,6 @@ function usePosController() {
   );
   const [categoryFormName, setCategoryFormName] = useState("");
   const [role, setRole] = useState<StaffRole>("Manager");
-  const [roleMenuOpen, setRoleMenuOpen] = useState(false);
   const [theme, setTheme] = useState<Theme>("light");
   const [themeLoaded, setThemeLoaded] = useState(false);
   const [draggingTableId, setDraggingTableId] = useState<string | null>(null);
@@ -1785,18 +1784,6 @@ function usePosController() {
     });
   }
 
-  function changeRole(nextRole: StaffRole) {
-    try {
-      window.localStorage.setItem("dinein-demo-role", nextRole);
-    } catch {
-      /* Role preference stays in memory if storage is unavailable. */
-    }
-    setRole(nextRole);
-    setView(roleViews[nextRole][0]);
-    setCart([]);
-    setRoleMenuOpen(false);
-  }
-
   function tableOrderLines(table: Table) {
     return activeOrders
       .filter((order) => order.tableId === table.id)
@@ -1918,8 +1905,6 @@ function usePosController() {
     setCategoryFormName,
     role,
     setRole,
-    roleMenuOpen,
-    setRoleMenuOpen,
     theme,
     setTheme,
     themeLoaded,
@@ -1999,7 +1984,6 @@ function usePosController() {
     openTableEditor,
     addTable,
     moveFloorTable,
-    changeRole,
     tableOrderLines,
   };
 }

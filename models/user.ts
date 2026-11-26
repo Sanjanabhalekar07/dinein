@@ -9,5 +9,10 @@ const userSchema = new Schema(
   { timestamps: true },
 );
 
+const existingUserModel = mongoose.models.User;
+if (existingUserModel && (existingUserModel.schema.path("pinHash") || existingUserModel.schema.path("role"))) {
+  mongoose.deleteModel("User");
+}
+
 const User = mongoose.models.User ?? mongoose.model("User", userSchema);
 export default User;

@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { useState, type ReactNode } from "react";
 import { usePos } from "@/components/pos-provider";
 import PosOverlays from "@/components/pos-overlays";
+import ManageUserPins from "@/components/manage-user-pins";
 
 const items = [
   { view: "Orders", href: "/orders", icon: "order" },
@@ -69,19 +70,14 @@ function NavIcon({ name }: { name: (typeof items)[number]["icon"] }) {
 
 export default function PosShell({ children }: { children: ReactNode }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const staffRoleRef = useRef<HTMLDivElement>(null);
-  const mobileProfileRef = useRef<HTMLDivElement>(null);
+  const [managePinsOpen, setManagePinsOpen] = useState(false);
   const path = usePathname();
-  const router = useRouter();
   const {
     allowedViews,
     activeOrders,
     paidToday,
     todayTransactions,
     role,
-    roleMenuOpen,
-    setRoleMenuOpen,
-    changeRole,
     storageStatus,
     storageErrorAction,
     setStorageStatus,
@@ -95,27 +91,11 @@ export default function PosShell({ children }: { children: ReactNode }) {
   } = usePos();
   async function logOut() {
     await fetch("/api/auth", { method: "DELETE" });
-    router.replace("/login");
-    router.refresh();
+    window.location.replace("/login");
   }
-  useEffect(() => {
-    if (!roleMenuOpen) return;
-
-    function closeOnOutsidePointer(event: PointerEvent) {
-      const target = event.target;
-      if (
-        target instanceof Node &&
-        !staffRoleRef.current?.contains(target) &&
-        !mobileProfileRef.current?.contains(target)
-      ) {
-        setRoleMenuOpen(false);
-      }
-    }
-
-    document.addEventListener("pointerdown", closeOnOutsidePointer);
-    return () =>
-      document.removeEventListener("pointerdown", closeOnOutsidePointer);
-  }, [roleMenuOpen, setRoleMenuOpen]);
+  function switchRole() {
+    window.location.assign("/select-role");
+  }
   const view =
     path === "/orders/new"
       ? "Add order"
@@ -202,39 +182,17 @@ export default function PosShell({ children }: { children: ReactNode }) {
             <strong>{todayTransactions.length}</strong>
           </div>
           <div className="side-divider" />
-          <div className="staff-role-wrap" ref={staffRoleRef}>
-            <button
-              className="staff-card"
-              aria-expanded={roleMenuOpen}
-              onClick={() => setRoleMenuOpen((open) => !open)}
-            >
+          <div className="staff-role-wrap">
+            <div className="staff-card">
               <span className="avatar">SB</span>
               <span>
                 <b>Sanjana Bhalekar</b>
                 <small>{role} | Demo role</small>
               </span>
-            </button>
-            {roleMenuOpen && (
-              <div
-                className="role-menu"
-                role="menu"
-                aria-label="Choose demo staff role"
-              >
-                {(["Manager", "Cashier", "Waiter", "Kitchen"] as const).map(
-                  (nextRole) => (
-                    <button
-                      role="menuitemradio"
-                      aria-checked={role === nextRole}
-                      key={nextRole}
-                      onClick={() => changeRole(nextRole)}
-                    >
-                      {nextRole}
-                    </button>
-                  ),
-                )}
-                <button role="menuitem" onClick={logOut}>Log out</button>
-              </div>
-            )}
+            </div>
+            {role === "Manager" && <button className="staff-action-button" onClick={() => setManagePinsOpen(true)}>Manager settings</button>}
+            <button className="staff-action-button" onClick={switchRole}>Switch role</button>
+            <button className="staff-action-button logout-button" onClick={logOut}>Log out</button>
           </div>
         </div>
       </aside>
@@ -315,53 +273,8 @@ export default function PosShell({ children }: { children: ReactNode }) {
                 )}
               </svg>
             </button>
-            <div className="mobile-profile-control" ref={mobileProfileRef}>
-              <button
-                className="avatar top-avatar mobile-profile-trigger"
-                aria-label="Open profile and demo role settings for Sanjana Bhalekar"
-                aria-expanded={roleMenuOpen}
-                aria-controls="mobile-profile-menu"
-                onClick={() => setRoleMenuOpen((open) => !open)}
-              >
-                SB
-              </button>
-              {roleMenuOpen && (
-                <div
-                  className="mobile-profile-menu"
-                  id="mobile-profile-menu"
-                  aria-label="Staff profile and demo role"
-                >
-                  <div className="mobile-profile-summary">
-                    <span className="avatar">SB</span>
-                    <span>
-                      <b>Sanjana Bhalekar</b>
-                      <small>{role} | Demo role</small>
-                    </span>
-                  </div>
-                  <div
-                    className="mobile-profile-roles"
-                    role="menu"
-                    aria-label="Choose demo staff role"
-                  >
-                    <small>Switch demo role</small>
-                    {(["Manager", "Cashier", "Waiter", "Kitchen"] as const).map(
-                      (nextRole) => (
-                        <button
-                          role="menuitemradio"
-                          aria-checked={role === nextRole}
-                          className={role === nextRole ? "selected-role" : ""}
-                          key={nextRole}
-                          onClick={() => changeRole(nextRole)}
-                        >
-                          {nextRole}
-                        </button>
-                      ),
-                    )}
-                    <button onClick={logOut}>Log out</button>
-                  </div>
-                </div>
-              )}
-            </div>
+            <button className="top-logout-button" onClick={switchRole}>Switch role</button>
+            <button className="top-logout-button logout-button" onClick={logOut}>Log out</button>
           </div>
         </header>
         <section className="page-content">{children}</section>
@@ -394,6 +307,7 @@ export default function PosShell({ children }: { children: ReactNode }) {
         </div>
       )}
       <PosOverlays />
+      {managePinsOpen && <ManageUserPins open onClose={() => setManagePinsOpen(false)} />}
     </div>
   );
 }

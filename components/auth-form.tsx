@@ -1,11 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
-  const router = useRouter();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const isSignup = mode === "signup";
@@ -28,11 +26,9 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
       });
       const result = (await response.json()) as { error?: string };
       if (!response.ok) throw new Error(result.error ?? "Could not sign you in.");
-      router.replace("/orders");
-      router.refresh();
+      window.location.replace("/select-role");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Something went wrong.");
-    } finally {
       setBusy(false);
     }
   }
@@ -55,17 +51,17 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
         <div className="auth-card">
           <div className="auth-mobile-brand">Dine In<span className="brand-dot">.</span></div>
           <span className="auth-eyebrow">{isSignup ? "GET STARTED" : "WELCOME BACK"}</span>
-          <h2>{isSignup ? "Create your account" : "Log in to your workspace"}</h2>
-          <p className="auth-subtitle">{isSignup ? "Set up your restaurant workspace in a few steps." : "Pick up right where your service left off."}</p>
+          <h2>{isSignup ? "Create owner account" : "Owner master login"}</h2>
+          <p className="auth-subtitle">{isSignup ? "Create the owner account for your restaurant." : "Sign in with the restaurant owner account, then choose a staff role."}</p>
           <form className="auth-fields" onSubmit={submit}>
-            {isSignup && <label>Your name<input name="name" autoComplete="name" placeholder="Alex Morgan" required maxLength={80} /></label>}
+            {isSignup && <label>Owner name<input name="name" autoComplete="name" placeholder="Alex Morgan" required maxLength={80} /></label>}
             <label>Email address<input name="email" type="email" autoComplete="email" placeholder="you@restaurant.com" required /></label>
             <label>Password<input name="password" type="password" autoComplete={isSignup ? "new-password" : "current-password"} placeholder="At least 8 characters" required minLength={8} /></label>
             {error && <p className="auth-error" role="alert">{error}</p>}
             <button className="primary-button auth-submit" type="submit" disabled={busy}>{busy ? "Please wait…" : isSignup ? "Create account" : "Log in"}<span aria-hidden="true">↗</span></button>
           </form>
           <p className="auth-switch">{isSignup ? "Already have an account?" : "New to Dine In?"} <Link href={isSignup ? "/login" : "/signup"}>{isSignup ? "Log in" : "Sign up"}</Link></p>
-          <p className="auth-privacy">Your account details are encrypted and stored securely.</p>
+          <p className="auth-privacy">Passwords and PINs are stored as salted one-way hashes.</p>
         </div>
       </section>
     </main>

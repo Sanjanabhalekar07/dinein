@@ -6,7 +6,8 @@ import { readSession, sessionCookieName } from "@/lib/auth";
 
 async function authenticatedUserId() {
   const cookieStore = await cookies();
-  return readSession(cookieStore.get(sessionCookieName)?.value)?.userId ?? null;
+  const session = readSession(cookieStore.get(sessionCookieName)?.value);
+  return session?.pinVerified && session.role ? session.userId : null;
 }
 
 export async function GET() {

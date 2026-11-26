@@ -10,7 +10,9 @@ import { readSession, sessionCookieName } from "@/lib/auth";
 async function AuthenticatedWorkspace({ children }: { children: ReactNode }) {
   await connection();
   const cookieStore = await cookies();
-  if (!readSession(cookieStore.get(sessionCookieName)?.value)) redirect("/login");
+  const session = readSession(cookieStore.get(sessionCookieName)?.value);
+  if (!session) redirect("/login");
+  if (!session.pinVerified || !session.role) redirect("/select-role");
   return (
     <PosProvider>
       <PosShell>{children}</PosShell>

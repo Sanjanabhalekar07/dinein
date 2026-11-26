@@ -8,7 +8,7 @@ import { readSession, sessionCookieName } from "@/lib/auth";
 async function SignupContent() {
   await connection();
   const cookieStore = await cookies();
-  if (readSession(cookieStore.get(sessionCookieName)?.value)) redirect("/orders");
+  if (readSession(cookieStore.get(sessionCookieName)?.value)) redirect("/select-role");
   return <AuthForm mode="signup" />;
 }
 

@@ -7,6 +7,7 @@ import {
   verifyPassword,
 } from "@/lib/auth";
 import User from "@/models/user";
+import { ensureStaffPins } from "@/lib/staff-pins";
 
 export async function POST(request: Request) {
   let body: { mode?: string; name?: string; email?: string; password?: string };
@@ -39,12 +40,18 @@ export async function POST(request: Request) {
       if (await User.exists({ email })) {
         return Response.json({ error: "An account with this email already exists." }, { status: 409 });
       }
-      user = await User.create({ name, email, passwordHash: hashPassword(password) });
+      user = await User.create({
+        name,
+        email,
+        passwordHash: hashPassword(password),
+      });
+      await ensureStaffPins(user.id);
     } else {
       user = await User.findOne({ email }).select("+passwordHash");
       if (!user || !verifyPassword(password, user.passwordHash)) {
         return Response.json({ error: "Email or password is incorrect." }, { status: 401 });
       }
+      await ensureStaffPins(user.id);
     }
 
     const response = Response.json({ user: { id: user.id, name: user.name, email: user.email } });
