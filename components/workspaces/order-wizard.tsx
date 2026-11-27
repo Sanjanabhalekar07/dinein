@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePos } from "@/components/pos-provider";
+import MenuItemImage from "@/components/menu-item-image";
 import { lineUnitPrice } from "@/lib/pos-domain";
 
 const money = (amount: number) =>
@@ -302,8 +303,8 @@ export default function OrderWizard({ orderId }: { orderId?: string }) {
                       }
                       onClick={() => addToCart(item)}
                     >
-                      <span className={`food-art ${item.color}`}>
-                        <span>{item.emoji}</span>
+                      <span className={`food-art ${item.color} food-art-photo wizard-food-image`}>
+                        <MenuItemImage key={`${item.id}-${item.imageUrl ?? "placeholder"}`} src={item.imageUrl} alt={item.name} sizes="40px" />
                       </span>
                       <span>
                         <b>{item.name}</b>

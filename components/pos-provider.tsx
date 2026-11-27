@@ -179,6 +179,8 @@ function usePosController() {
   const [menuFormLowStockThreshold, setMenuFormLowStockThreshold] =
     useState("5");
   const [menuFormEmoji, setMenuFormEmoji] = useState("\u{1F37D}");
+  const [menuFormImageUrl, setMenuFormImageUrl] = useState("");
+  const [menuFormImagePublicId, setMenuFormImagePublicId] = useState("");
   const [menuFormVariants, setMenuFormVariants] = useState("");
   const [menuFormModifiers, setMenuFormModifiers] = useState("");
   const [menuFormAvailable, setMenuFormAvailable] = useState(true);
@@ -1479,6 +1481,8 @@ function usePosController() {
     );
     setMenuFormLowStockThreshold(String(item?.lowStockThreshold ?? 5));
     setMenuFormEmoji(item?.emoji ?? "\u{1F37D}");
+    setMenuFormImageUrl(item?.imageUrl ?? "");
+    setMenuFormImagePublicId(item?.imagePublicId ?? "");
     setMenuFormVariants(
       (item?.variants ?? [])
         .map((variant) => `${variant.label} | ${variant.price}`)
@@ -1565,12 +1569,11 @@ function usePosController() {
     if (
       !name ||
       !menuFormDescription.trim() ||
-      !Number.isFinite(price) ||
-      price <= 0 ||
-      !menuFormEmoji.trim()
+        !Number.isFinite(price) ||
+        price <= 0
     ) {
       setNotice(
-        "Enter a name, description, icon, and price greater than zero.",
+          "Enter a name, description, and price greater than zero.",
       );
       return;
     }
@@ -1669,7 +1672,9 @@ function usePosController() {
       description: menuFormDescription.trim(),
       category: menuFormCategory,
       price,
-      emoji: menuFormEmoji.trim(),
+      emoji: existing?.emoji ?? menuFormEmoji.trim(),
+      imageUrl: menuFormImageUrl,
+      imagePublicId: menuFormImagePublicId,
       color: existing?.color ?? colors[menuItems.length % colors.length],
       ...(variants.length ? { variants } : {}),
       modifiers,
@@ -1891,6 +1896,10 @@ function usePosController() {
     setMenuFormLowStockThreshold,
     menuFormEmoji,
     setMenuFormEmoji,
+    menuFormImageUrl,
+    setMenuFormImageUrl,
+    menuFormImagePublicId,
+    setMenuFormImagePublicId,
     menuFormVariants,
     setMenuFormVariants,
     menuFormModifiers,

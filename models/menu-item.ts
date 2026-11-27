@@ -10,6 +10,8 @@ const menuItemSchema = new Schema(
     description: { type: String, required: true },
     price: { type: Number, required: true, min: 0 },
     emoji: { type: String, required: true },
+    imageUrl: { type: String },
+    imagePublicId: { type: String },
     color: { type: String, required: true },
     popular: Boolean,
     variants: { type: [variantSchema], default: undefined },

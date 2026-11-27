@@ -4623,6 +4623,56 @@ body {
 .food-art.blue {
   background: linear-gradient(135deg, #96b5bf, #d8e2df);
 }
+.food-art-photo {
+  overflow: hidden;
+}
+.menu-item-image {
+  object-fit: cover;
+}
+.wizard-food-image {
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+}
+.menu-image-picker {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 8px 0 14px;
+}
+.menu-image-preview {
+  position: relative;
+  width: 120px;
+  height: 96px;
+  flex: 0 0 120px;
+  overflow: hidden;
+  border: 1px solid #e4ded4;
+  border-radius: 10px;
+  background: #f7f4ee;
+}
+.menu-image-controls {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+}
+.menu-image-controls small {
+  color: #78817d;
+  font-size: 11px;
+}
+.menu-image-remove {
+  justify-self: start;
+  border: 0;
+  padding: 2px 0;
+  background: transparent;
+  color: #8b6346;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.menu-image-remove:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
 .food-details {
   padding: 10px 11px;
   gap: 5px;

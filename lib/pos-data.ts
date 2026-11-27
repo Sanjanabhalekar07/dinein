@@ -21,6 +21,8 @@ export type MenuItem = {
   description: string;
   price: number;
   emoji: string;
+  imageUrl?: string;
+  imagePublicId?: string;
   color: string;
   popular?: boolean;
   variants?: MenuVariant[];

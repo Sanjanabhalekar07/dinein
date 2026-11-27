@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { defaultCategories, type MenuItem, type PosData } from "@/lib/pos-data";
+import MenuItemImage from "@/components/menu-item-image";
 
 type Props = {
   data: PosData;
@@ -151,8 +152,8 @@ export default function MenuWorkspace({
               className={`workflow-card availability-card ${unavailable ? "is-unavailable" : ""}`}
               key={item.id}
             >
-              <span className={`food-art ${item.color}`}>
-                <span>{item.emoji}</span>
+              <span className={`food-art ${item.color} food-art-photo`}>
+                <MenuItemImage key={`${item.id}-${item.imageUrl ?? "placeholder"}`} src={item.imageUrl} alt={item.name} sizes="(max-width: 720px) 45vw, 160px" />
               </span>
               <div className="availability-copy">
                 <span className="ticket-kicker">

@@ -1,5 +1,7 @@
 "use client";
+import { useState, type ChangeEvent } from "react";
 import { usePos } from "@/components/pos-provider";
+import MenuItemImage from "@/components/menu-item-image";
 import { allocateCents, lineUnitPrice } from "@/lib/pos-domain";
 import type {
   MenuItem,
@@ -108,8 +110,10 @@ export default function PosOverlays() {
     setMenuFormStock,
     menuFormLowStockThreshold,
     setMenuFormLowStockThreshold,
-    menuFormEmoji,
-    setMenuFormEmoji,
+    menuFormImageUrl,
+    setMenuFormImageUrl,
+    menuFormImagePublicId,
+    setMenuFormImagePublicId,
     menuFormVariants,
     setMenuFormVariants,
     menuFormModifiers,
@@ -149,6 +153,43 @@ export default function PosOverlays() {
     saveMenuItem,
     addTable,
   } = usePos();
+  const [imageUploadBusy, setImageUploadBusy] = useState(false);
+
+  async function uploadMenuImage(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setNotice("Choose a JPG, PNG, or WebP image.");
+      input.value = "";
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      setNotice("Choose an image smaller than 8 MB.");
+      input.value = "";
+      return;
+    }
+
+    setImageUploadBusy(true);
+    try {
+      const form = new FormData();
+      form.set("file", file);
+      const response = await fetch("/api/menu-images", { method: "POST", body: form });
+      const result = (await response.json()) as { imageUrl?: string; imagePublicId?: string; error?: string };
+      if (!response.ok || !result.imageUrl || !result.imagePublicId) {
+        throw new Error(result.error ?? "Could not upload this image.");
+      }
+      setMenuFormImageUrl(result.imageUrl);
+      setMenuFormImagePublicId(result.imagePublicId);
+      setNotice("Menu image uploaded. Save the menu item to apply it.");
+    } catch (cause) {
+      setNotice(cause instanceof Error ? cause.message : "Could not upload this image.");
+    } finally {
+      setImageUploadBusy(false);
+      input.value = "";
+    }
+  }
+
   return (
     <>
       {" "}
@@ -260,6 +301,25 @@ export default function PosOverlays() {
                 placeholder="Ingredients or a short description"
               />
             </label>
+            <div className="menu-image-picker">
+              <div className="menu-image-preview">
+                <MenuItemImage
+                  key={menuFormImageUrl || "placeholder"}
+                  src={menuFormImageUrl}
+                  alt={`${menuFormName || "Menu item"} image preview`}
+                  sizes="120px"
+                />
+              </div>
+              <div className="menu-image-controls">
+                <label className="menu-editor-field">
+                  <span>Menu item image</span>
+                  <input type="file" accept="image/jpeg,image/png,image/webp" onChange={uploadMenuImage} disabled={imageUploadBusy} />
+                </label>
+                <small>JPG, PNG, or WebP. Maximum file size: 8 MB.</small>
+                {imageUploadBusy && <small role="status">Uploading image...</small>}
+                {menuFormImageUrl && <button type="button" className="menu-image-remove" disabled={imageUploadBusy} onClick={() => { setMenuFormImageUrl(""); setMenuFormImagePublicId(""); }}>Use placeholder image</button>}
+              </div>
+            </div>
             <div className="menu-editor-row">
               <label className="menu-editor-field">
                 <span>Category</span>
@@ -289,15 +349,6 @@ export default function PosOverlays() {
                   value={menuFormPrice}
                   onChange={(event) => setMenuFormPrice(event.target.value)}
                   placeholder="350"
-                />
-              </label>
-              <label className="menu-editor-field icon-field">
-                <span>Food icon</span>
-                <input
-                  maxLength={8}
-                  value={menuFormEmoji}
-                  onChange={(event) => setMenuFormEmoji(event.target.value)}
-                  aria-label="Food icon emoji"
                 />
               </label>
             </div>
